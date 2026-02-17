@@ -9,6 +9,8 @@ import Complaints from './pages/admin/Complaints';
 import StudentDashboard from './pages/student/StudentDashboard';
 import { Maintenance, Transport, Security, Reports } from './pages/admin/Modules';
 
+import Register from './pages/Register';
+
 function App() {
   const location = useLocation();
 
@@ -16,6 +18,7 @@ function App() {
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
         {/* Admin Routes */}
         <Route path="/admin" element={<AdminDashboard />} />

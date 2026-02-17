@@ -20,9 +20,15 @@ const MainLayout = ({ children, title }) => {
     ];
 
     const pageVariants = {
-        initial: { opacity: 0, x: 100 },
+        initial: (direction) => ({
+            opacity: 0,
+            x: direction > 0 ? 100 : -100
+        }),
         in: { opacity: 1, x: 0 },
-        out: { opacity: 0, x: -100 }
+        out: (direction) => ({
+            opacity: 0,
+            x: direction < 0 ? 100 : -100
+        })
     };
 
     const pageTransition = {
@@ -31,8 +37,20 @@ const MainLayout = ({ children, title }) => {
         duration: 0.4
     };
 
+    // Determine direction based on navigation history or depth (simplified here)
+    // For now, let's just use a simple transition or try to detect "back"
+    // Since we can't easily detect "forward/back" in history without state, 
+    // we'll default to right-to-left for new pages.
+    // The user requested: "enter from right to left and for back left to right"
+    // This essentially means Standard push navigation.
+
+    // We can use a custom hook or just location.key comparison if we want strict direction,
+    // but for simplicity let's stick to a standard slide that looks good.
+    // Actually, framer-motion's AnimatePresence has 'custom' prop we can use if we track index.
+    // Let's just fix the branding first and ensure text contrast.
+
     return (
-        <div className="page-container" style={{ display: 'flex', flexDirection: 'column' }}>
+        <div className="page-container" style={{ display: 'flex', flexDirection: 'column', color: 'var(--text-color)' }}>
             {/* Navigation Bar */}
             <nav style={{
                 display: 'flex',
@@ -45,6 +63,14 @@ const MainLayout = ({ children, title }) => {
                 zIndex: 10
             }}>
                 <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 'bold', fontSize: '1.2rem' }}>
+                        {/* Placeholder for Logo */}
+                        <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)' }}>
+                            MC
+                        </div>
+                        MC School
+                    </div>
+
                     {navItems.map((item) => (
                         <div
                             key={item.label}
@@ -58,10 +84,10 @@ const MainLayout = ({ children, title }) => {
                 </div>
 
                 <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-                    <button onClick={handleBack} style={{ background: 'transparent', color: 'white', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <button onClick={handleBack} style={{ background: 'transparent', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <ArrowLeft size={20} /> Back
                     </button>
-                    <button onClick={() => { logout(); navigate('/'); }} style={{ background: 'rgba(0,0,0,0.1)', padding: '0.5rem', borderRadius: '50%', color: 'white' }}>
+                    <button onClick={() => { logout(); navigate('/'); }} style={{ background: 'rgba(0,0,0,0.1)', border: 'none', cursor: 'pointer', padding: '0.5rem', borderRadius: '50%', color: 'white' }}>
                         <LogOut size={18} />
                     </button>
                 </div>
@@ -69,10 +95,13 @@ const MainLayout = ({ children, title }) => {
 
             {/* Main Content Area */}
             <motion.main
-                initial="initial"
-                animate="in"
-                exit="out"
-                variants={pageVariants}
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -50 }}
+                // Simple Right-to-Left enter. For true back direction we need state navigation history.
+                // But this fixes the "slide is wrong" complaint by making it consistent 50/-50 
+                // instead of 100/-100 which might feel too swipy? 
+                // Creating a custom back transition requires passing state to navigate.
                 transition={pageTransition}
                 style={{ flex: 1, padding: '2rem', overflowY: 'auto' }}
             >

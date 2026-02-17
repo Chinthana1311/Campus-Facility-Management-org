@@ -34,3 +34,54 @@ class Infrastructure(Base):
 
 # Create tables
 Base.metadata.create_all(bind=engine)
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String, unique=True, index=True)
+    password = Column(String)
+    role = Column(String) # 'admin', 'student'
+    name = Column(String)
+    grade = Column(String, nullable=True) # For students
+    section = Column(String, nullable=True) # For students
+    email = Column(String, nullable=True)
+
+class MaintenanceSchedule(Base):
+    __tablename__ = "maintenance_schedules"
+    id = Column(Integer, primary_key=True, index=True)
+    description = Column(String)
+    date = Column(String)
+    time = Column(String)
+    status = Column(String, default="Pending") # Pending, Completed
+    assigned_to = Column(String, nullable=True) # Team name or person
+
+class TransportRoute(Base):
+    __tablename__ = "transport_routes"
+    id = Column(Integer, primary_key=True, index=True)
+    route_name = Column(String)
+    bus_no = Column(String)
+    driver_name = Column(String)
+    driver_id = Column(String)
+    timings = Column(String)
+    stops = Column(String)
+
+class Visitor(Base):
+    __tablename__ = "visitors"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String)
+    address = Column(String)
+    time_in = Column(String)
+    time_out = Column(String, nullable=True)
+    signature = Column(String, nullable=True) # Placeholder for signature data
+    date = Column(String)
+
+class Transaction(Base):
+    __tablename__ = "transactions"
+    id = Column(Integer, primary_key=True, index=True)
+    description = Column(String)
+    amount = Column(Integer)
+    type = Column(String) # Credit, Debit
+    date = Column(String)
+
+# Create tables again to include new models
+Base.metadata.create_all(bind=engine)

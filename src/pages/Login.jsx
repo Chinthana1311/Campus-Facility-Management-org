@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { User, ShieldCheck, ArrowRight } from 'lucide-react';
+import { User, ShieldCheck, ArrowRight, ArrowLeft } from 'lucide-react';
 
 const Login = () => {
     const [role, setRole] = useState(null); // 'admin' or 'student'
@@ -12,18 +12,25 @@ const Login = () => {
     const { login } = useAuth();
     const navigate = useNavigate();
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
         setError('');
-        const success = login(username, password);
-        if (success) {
-            if (username === 'Admin321') {
-                navigate('/admin');
+
+        try {
+            const result = await login(username, password);
+
+            if (result.success) {
+                const { role } = result.data;
+                if (role === 'admin') {
+                    navigate('/admin');
+                } else {
+                    navigate('/student');
+                }
             } else {
-                navigate('/student');
+                setError(result.error || 'Invalid credentials');
             }
-        } else {
-            setError('Invalid credentials');
+        } catch (err) {
+            setError('An unexpected error occurred');
         }
     };
 
@@ -47,7 +54,8 @@ const Login = () => {
                         className="card"
                         style={{ width: '100%', maxWidth: '500px', textAlign: 'center', padding: '3rem' }}
                     >
-                        <h1 style={{ marginBottom: '2rem', color: 'var(--text-light)' }}>Welcome to Campus Facility</h1>
+                        <h1 style={{ marginBottom: '2rem', color: 'var(--text-light)' }}>Welcome to MC</h1>
+                        {/* Replaced Title */}
                         <p style={{ marginBottom: '2rem', color: '#666' }}>Select your portal to continue</p>
 
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
@@ -63,7 +71,8 @@ const Login = () => {
                                     flexDirection: 'column',
                                     alignItems: 'center',
                                     gap: '1rem',
-                                    transition: 'transform 0.2s'
+                                    transition: 'transform 0.2s',
+                                    cursor: 'pointer'
                                 }}
                                 onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
                                 onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
@@ -84,7 +93,8 @@ const Login = () => {
                                     flexDirection: 'column',
                                     alignItems: 'center',
                                     gap: '1rem',
-                                    transition: 'transform 0.2s'
+                                    transition: 'transform 0.2s',
+                                    cursor: 'pointer'
                                 }}
                                 onMouseOver={(e) => e.currentTarget.style.transform = 'translateY(-5px)'}
                                 onMouseOut={(e) => e.currentTarget.style.transform = 'translateY(0)'}
@@ -105,8 +115,8 @@ const Login = () => {
                         style={{ width: '100%', maxWidth: '400px', padding: '2.5rem' }}
                     >
                         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1.5rem' }}>
-                            <button onClick={() => { setRole(null); setError(''); }} style={{ background: 'none', color: '#666' }}>
-                                &larr; Back
+                            <button onClick={() => { setRole(null); setError(''); }} style={{ background: 'none', color: '#666', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <ArrowLeft size={18} /> Back
                             </button>
                             <h2 style={{ flex: 1, textAlign: 'center', color: 'var(--text-light)' }}>{role === 'admin' ? 'Admin' : 'Student'} Login</h2>
                         </div>
@@ -148,13 +158,23 @@ const Login = () => {
                                     display: 'flex',
                                     justifyContent: 'center',
                                     alignItems: 'center',
-                                    gap: '0.5rem'
+                                    gap: '0.5rem',
+                                    border: 'none',
+                                    cursor: 'pointer'
                                 }}
                             >
                                 Login <ArrowRight size={18} />
                             </button>
 
-                            <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+                            {role === 'student' && (
+                                <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+                                    <p style={{ fontSize: '0.9rem', color: '#666' }}>
+                                        New student? <span onClick={() => navigate('/register')} style={{ color: 'var(--primary)', fontWeight: 'bold', cursor: 'pointer' }}>Register here</span>
+                                    </p>
+                                </div>
+                            )}
+
+                            <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
                                 <p style={{ fontSize: '0.8rem', color: '#888' }}>
                                     Or login with <span style={{ color: '#4285F4', fontWeight: 'bold', cursor: 'pointer' }}>Google</span>
                                 </p>

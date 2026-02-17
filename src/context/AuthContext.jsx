@@ -16,12 +16,12 @@ export const AuthProvider = ({ children }) => {
             if (response.ok) {
                 const data = await response.json();
                 setUser(data);
-                return true;
+                return { success: true, data };
             }
-            return false;
+            return { success: false, error: 'Invalid credentials' };
         } catch (error) {
             console.error("Login failed:", error);
-            return false;
+            return { success: false, error: 'Network error' };
         }
     };
 

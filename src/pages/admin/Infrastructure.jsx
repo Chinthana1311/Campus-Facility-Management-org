@@ -1,117 +1,196 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MainLayout from '../../components/MainLayout';
-import { useData } from '../../context/DataContext';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Trash2, Edit2, CheckCircle, AlertTriangle } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const Infrastructure = () => {
-    const { infrastructure, addInfrastructure } = useData();
-    const [showAddForm, setShowAddForm] = useState(false);
-    const [items, setItems] = useState(infrastructure);
-    const [newItem, setNewItem] = useState({ name: '', type: 'Classroom', status: 'Good' });
+    const [activeTab, setActiveTab] = useState('classrooms'); // 'classrooms' or 'labs' or 'add'
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const handleAdd = (e) => {
+    // Form State
+    const [formData, setFormData] = useState({
+        name: '',
+        type: 'Classroom',
+        status: 'Active',
+        lastMaintained: new Date().toISOString().split('T')[0]
+    });
+
+    const fetchData = async () => {
+        setLoading(true);
+        try {
+            const response = await fetch('http://localhost:8000/infrastructure');
+            if (response.ok) {
+                const data = await response.json();
+                setItems(data);
+            }
+        } catch (error) {
+            console.error("Failed to fetch infrastructure", error);
+        }
+        setLoading(false);
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const handleAdd = async (e) => {
         e.preventDefault();
-        if (newItem.name) {
-            addInfrastructure(newItem);
-            setItems([...items, { ...newItem, id: Date.now() }]);
-            setNewItem({ name: '', type: 'Classroom', status: 'Good' });
-            setShowAddForm(false);
+        try {
+            const response = await fetch('http://localhost:8000/infrastructure', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            if (response.ok) {
+                alert("Added successfully!");
+                setFormData({ name: '', type: 'Classroom', status: 'Active', lastMaintained: new Date().toISOString().split('T')[0] });
+                fetchData();
+                setActiveTab('classrooms');
+            }
+        } catch (error) {
+            alert("Failed to add.");
         }
     };
 
+    const filteredItems = items.filter(item =>
+        activeTab === 'classrooms' ? item.type === 'Classroom' : item.type === 'Lab'
+    );
+
     return (
         <MainLayout title="Infrastructure Monitoring">
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '1.5rem' }}>
-                <div style={{ position: 'relative', width: '300px' }}>
-                    <Search size={18} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: '#888' }} />
-                    <input
-                        type="text"
-                        placeholder="Search facilities..."
-                        style={{ width: '100%', padding: '0.6rem 0.6rem 0.6rem 2.2rem', borderRadius: '6px', border: '1px solid #ddd' }}
-                    />
-                </div>
+            <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
                 <button
-                    onClick={() => setShowAddForm(!showAddForm)}
+                    onClick={() => setActiveTab('classrooms')}
                     style={{
-                        background: 'var(--primary)',
-                        color: 'white',
-                        padding: '0.6rem 1.2rem',
-                        borderRadius: '6px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '0.5rem'
+                        padding: '0.8rem 1.5rem',
+                        borderRadius: '8px',
+                        background: activeTab === 'classrooms' ? 'var(--primary)' : 'var(--bg-light)',
+                        color: activeTab === 'classrooms' ? 'white' : 'var(--text-color)',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontWeight: 'bold'
                     }}
                 >
-                    <Plus size={18} /> Add Facility
+                    Classrooms (LKG-12th)
+                </button>
+                <button
+                    onClick={() => setActiveTab('labs')}
+                    style={{
+                        padding: '0.8rem 1.5rem',
+                        borderRadius: '8px',
+                        background: activeTab === 'labs' ? 'var(--primary)' : 'var(--bg-light)',
+                        color: activeTab === 'labs' ? 'white' : 'var(--text-color)',
+                        border: 'none',
+                        cursor: 'pointer',
+                        fontWeight: 'bold'
+                    }}
+                >
+                    Laboratories
+                </button>
+                <button
+                    onClick={() => setActiveTab('add')}
+                    style={{
+                        marginLeft: 'auto',
+                        padding: '0.8rem 1.5rem',
+                        borderRadius: '8px',
+                        background: 'var(--secondary)',
+                        color: 'white',
+                        border: 'none',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem',
+                        fontWeight: 'bold'
+                    }}
+                >
+                    <Plus size={18} /> Add New
                 </button>
             </div>
 
-            {showAddForm && (
-                <div className="card" style={{ marginBottom: '1.5rem', animation: 'fadeIn 0.3s' }}>
-                    <h3>Add New Facility</h3>
-                    <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr auto', gap: '1rem', alignItems: 'end', marginTop: '1rem' }}>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.2rem', fontSize: '0.8rem' }}>Name</label>
-                            <input type="text" value={newItem.name} onChange={e => setNewItem({ ...newItem, name: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }} isRequired />
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.2rem', fontSize: '0.8rem' }}>Type</label>
-                            <select value={newItem.type} onChange={e => setNewItem({ ...newItem, type: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}>
-                                <option>Classroom</option>
-                                <option>Lab</option>
-                                <option>Transport</option>
-                                <option>General</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.2rem', fontSize: '0.8rem' }}>Status</label>
-                            <select value={newItem.status} onChange={e => setNewItem({ ...newItem, status: e.target.value })} style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }}>
-                                <option>Good</option>
-                                <option>Needs Repair</option>
-                                <option>Under Maintenance</option>
-                            </select>
-                        </div>
-                        <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.6rem 1.2rem', borderRadius: '6px' }}>Save</button>
-                    </form>
-                </div>
-            )}
-
-            <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                    <thead style={{ background: '#f5f5f5' }}>
-                        <tr>
-                            <th style={{ padding: '1rem' }}>Name</th>
-                            <th style={{ padding: '1rem' }}>Type</th>
-                            <th style={{ padding: '1rem' }}>Status</th>
-                            <th style={{ padding: '1rem' }}>Last Maintained</th>
-                            <th style={{ padding: '1rem' }}>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {(infrastructure || []).map(item => (
-                            <tr key={item.id} style={{ borderBottom: '1px solid #eee' }}>
-                                <td style={{ padding: '1rem', fontWeight: 500 }}>{item.name}</td>
-                                <td style={{ padding: '1rem' }}>{item.type}</td>
-                                <td style={{ padding: '1rem' }}>
-                                    <span style={{
-                                        background: item.status === 'Good' ? '#e6f4ea' : '#fce8e6',
-                                        color: item.status === 'Good' ? '#1e8e3e' : '#c5221f',
-                                        padding: '0.2rem 0.6rem',
-                                        borderRadius: '12px',
-                                        fontSize: '0.85rem'
-                                    }}>
-                                        {item.status}
-                                    </span>
-                                </td>
-                                <td style={{ padding: '1rem', color: '#666' }}>{item.lastMaintained || 'N/A'}</td>
-                                <td style={{ padding: '1rem' }}>
-                                    <button style={{ color: 'var(--primary)', fontWeight: 500 }}>View</button>
-                                </td>
-                            </tr>
+            <AnimatePresence mode="wait">
+                {activeTab === 'add' ? (
+                    <motion.div
+                        key="add-form"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -20 }}
+                        className="card"
+                        style={{ maxWidth: '600px' }}
+                    >
+                        <h3>Add New Class/Lab</h3>
+                        <form onSubmit={handleAdd} style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Name (e.g., "Class 1-A", "Chemistry Lab")</label>
+                                <input
+                                    type="text"
+                                    value={formData.name}
+                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                    style={{ width: '100%', padding: '0.8rem', borderRadius: '6px', border: '1px solid #ddd' }}
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Type</label>
+                                <select
+                                    value={formData.type}
+                                    onChange={(e) => setFormData({ ...formData, type: e.target.value })}
+                                    style={{ width: '100%', padding: '0.8rem', borderRadius: '6px', border: '1px solid #ddd' }}
+                                >
+                                    <option value="Classroom">Classroom</option>
+                                    <option value="Lab">Lab</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Status</label>
+                                <select
+                                    value={formData.status}
+                                    onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                    style={{ width: '100%', padding: '0.8rem', borderRadius: '6px', border: '1px solid #ddd' }}
+                                >
+                                    <option value="Active">Active</option>
+                                    <option value="Maintenance">Under Maintenance</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', marginBottom: '0.5rem' }}>Last Maintained</label>
+                                <input
+                                    type="date"
+                                    value={formData.lastMaintained}
+                                    onChange={(e) => setFormData({ ...formData, lastMaintained: e.target.value })}
+                                    style={{ width: '100%', padding: '0.8rem', borderRadius: '6px', border: '1px solid #ddd' }}
+                                />
+                            </div>
+                            <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
+                                <button type="submit" style={{ padding: '0.8rem 2rem', background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Save</button>
+                                <button type="button" onClick={() => setActiveTab('classrooms')} style={{ padding: '0.8rem 2rem', background: '#ccc', color: '#333', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
+                            </div>
+                        </form>
+                    </motion.div>
+                ) : (
+                    <motion.div
+                        key="list"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}
+                    >
+                        {loading ? <p>Loading...</p> : filteredItems.length === 0 ? <p>No items found.</p> : filteredItems.map(item => (
+                            <div key={item.id} className="card" style={{ borderLeft: `4px solid ${item.status === 'Active' ? '#4CAF50' : '#d9534f'}` }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                                    <h3 style={{ margin: 0 }}>{item.name}</h3>
+                                    {item.status === 'Active' ? <CheckCircle size={20} color="#4CAF50" /> : <AlertTriangle size={20} color="#d9534f" />}
+                                </div>
+                                <p style={{ color: '#666', marginTop: '0.5rem' }}>Type: {item.type}</p>
+                                <p style={{ color: '#666' }}>Status: {item.status}</p>
+                                <p style={{ fontSize: '0.8rem', color: '#888', marginTop: '1rem' }}>Last Maintained: {item.lastMaintained}</p>
+                            </div>
                         ))}
-                    </tbody>
-                </table>
-            </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </MainLayout>
     );
 };

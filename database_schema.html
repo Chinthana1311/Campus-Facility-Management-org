@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Schema Diagram</title>
+    <!-- Include mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .mermaid {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Force minimum width to prevent Mermaid from scaling it down */
+        .mermaid svg {
+            min-width: 1600px !important;
+            height: auto !important;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Database Schema (ER Diagram)</h1>
+    <p>You can zoom in on your browser to take a full screenshot.</p>
+
+    <div class="mermaid">
+        erDiagram
+        USERS {
+        Integer id PK
+        String username UK
+        String password
+        String role "admin, student, maintenance"
+        String name
+        String grade "Student only"
+        String section "Student only"
+        String email
+        String department "Admin only"
+        Integer age "Maintenance only"
+        String last_login_date
+        String last_login_time
+        }
+
+        COMPLAINTS {
+        Integer id PK
+        String type
+        String desc
+        String location
+        String status "Pending / Resolved"
+        String student "Username reference"
+        String date
+        String image "Optional"
+        }
+
+        INFRASTRUCTURE {
+        Integer id PK
+        String name
+        String type
+        String status
+        String lastMaintained
+        }
+
+        MAINTENANCE_SCHEDULES {
+        Integer id PK
+        String description
+        String date
+        String time
+        String status "Pending / Completed"
+        String assigned_to "Worker name or username"
+        }
+
+        TRANSPORT_ROUTES {
+        Integer id PK
+        String route_name
+        String bus_no
+        String driver_name
+        String driver_id "Format: 2 numbers, 2 letters, 3 numbers"
+        String timings
+        String stops
+        }
+
+        VISITORS {
+        Integer id PK
+        String name
+        String address
+        String time_in
+        String time_out
+        String signature
+        String date
+        }
+
+        TRANSACTIONS {
+        Integer id PK
+        String description
+        Integer amount
+        String type "Credit / Debit"
+        String date
+        }
+    </div>
+
+</body>
+
+</html>

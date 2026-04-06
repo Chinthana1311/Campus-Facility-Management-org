@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Architecture</title>
+    <!-- Include mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .mermaid {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Force minimum width to prevent Mermaid from scaling it down */
+        .mermaid svg {
+            min-width: 1600px !important;
+            height: auto !important;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Project Architecture Flowchart</h1>
+    <p>You can zoom in on your browser to take a full screenshot.</p>
+
+    <div class="mermaid">
+        graph TD
+        subgraph Frontend [Frontend - React Vite]
+        UI[User Interface]
+        AuthCtx[Auth Context & State]
+
+        subgraph Portals
+        SP[Student Dashboard]
+        AP[Admin Dashboard]
+        MP[Maintenance Dashboard]
+        end
+
+        UI <--> AuthCtx
+            AuthCtx --> Portals
+            end
+
+            subgraph Backend [Backend - FastAPI Python]
+            API[REST API layer]
+            Auth[Authentication & Role Validation]
+
+            subgraph Endpoints
+            Token[/token]
+            Reg[/register]
+            Ops[CRUD Operations: Complaints, Transport, Visitors]
+            AdminInfo[/admin/login-info]
+            end
+
+            API --> Auth
+            API --> Endpoints
+            end
+
+            subgraph Database [Database - PostgreSQL]
+            DB[(cms_db)]
+            SQL[SQLAlchemy ORM]
+            SQL <--> DB
+                end
+
+                Portals <-->|HTTP JSON Requests| API
+                    Endpoints <--> SQL
+    </div>
+
+</body>
+
+</html>

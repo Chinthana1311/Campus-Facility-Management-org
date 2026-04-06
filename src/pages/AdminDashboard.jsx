@@ -13,10 +13,11 @@ const AdminDashboard = () => {
         { title: 'Security', icon: <Shield size={32} />, path: '/admin/security', color: '#fcd968', desc: 'Visitor entry system' },
         { title: 'Complaints', icon: <ClipboardList size={32} />, path: '/admin/complaints', color: '#fde18b', desc: 'Manage student complaints' },
         { title: 'Reports', icon: <PieChart size={32} />, path: '/admin/reports', color: '#FEB61C', desc: 'Statistics & facility usage' },
+        { title: 'Login Info', icon: <Shield size={32} />, path: '/admin/login-info', color: '#f87171', desc: 'User credentials & history' },
     ];
 
     return (
-        <MainLayout title="Admin Dashboard">
+        <MainLayout title="Admin Dashboard" withBg={true}>
             <div
                 style={{
                     display: 'grid',

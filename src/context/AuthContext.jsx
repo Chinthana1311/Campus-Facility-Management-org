@@ -5,12 +5,12 @@ const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
 
-    const login = async (username, password) => {
+    const login = async (username, password, expected_role) => {
         try {
-            const response = await fetch('http://127.0.0.1:8000/token', {
+            const response = await fetch('http://localhost:8000/token', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password })
+                body: JSON.stringify({ username, password, expected_role })
             });
 
             if (response.ok) {
@@ -18,10 +18,11 @@ export const AuthProvider = ({ children }) => {
                 setUser(data);
                 return { success: true, data };
             }
-            return { success: false, error: 'Invalid credentials' };
+            const errorData = await response.json().catch(() => null);
+            return { success: false, error: errorData?.detail || 'Invalid credentials' };
         } catch (error) {
             console.error("Login failed:", error);
-            return { success: false, error: 'Network error' };
+            return { success: false, error: 'Failed to connect to server. Please ensure backend is running.' };
         }
     };
 

@@ -74,6 +74,25 @@ export const DataProvider = ({ children }) => {
         }
     };
 
+    const deleteComplaint = async (id) => {
+        try {
+            const response = await fetch(`http://127.0.0.1:8000/complaints/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                setComplaints(complaints.filter(c => c.id !== id));
+                return true;
+            } else {
+                console.error("Failed to delete complaint:", await response.text());
+                return false;
+            }
+        } catch (error) {
+            console.error("Error deleting complaint:", error);
+            return false;
+        }
+    };
+
     const addInfrastructure = async (item) => {
         try {
             const response = await fetch('http://127.0.0.1:8000/infrastructure', {
@@ -100,6 +119,7 @@ export const DataProvider = ({ children }) => {
             complaints,
             addComplaint,
             updateComplaintStatus,
+            deleteComplaint,
             infrastructure,
             addInfrastructure,
             loading

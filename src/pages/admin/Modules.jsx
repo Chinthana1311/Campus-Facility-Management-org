@@ -1,42 +1,66 @@
 import React, { useState, useEffect } from 'react';
 import MainLayout from '../../components/MainLayout';
-import { Plus, CheckCircle, Clock, DollarSign, Bus, Shield, FileText } from 'lucide-react';
+import { Plus, CheckCircle, Clock, DollarSign, Bus, Shield, FileText, Edit2, Trash2 } from 'lucide-react';
 
 // Generic Fetch/Add Component Helper could be used, but implementing individually for clarity
 
 export const Maintenance = () => {
     const [tasks, setTasks] = useState([]);
+    const [workers, setWorkers] = useState([]);
     const [showForm, setShowForm] = useState(false);
-    const [formData, setFormData] = useState({ description: '', date: '', time: '', assigned_to: '' });
+    const [editingMaintenanceId, setEditingMaintenanceId] = useState(null);
+    const [formData, setFormData] = useState({ description: '', date: '', time: '', assigned_to: '', deadline_date: '', deadline_time: '' });
 
     const fetchTasks = async () => {
         const res = await fetch('http://localhost:8000/maintenance');
         if (res.ok) setTasks(await res.json());
     };
 
-    useEffect(() => { fetchTasks(); }, []);
+    const fetchWorkers = async () => {
+        const res = await fetch('http://localhost:8000/users/role/maintenance');
+        if (res.ok) setWorkers(await res.json());
+    };
+
+    useEffect(() => {
+        fetchTasks();
+        fetchWorkers();
+    }, []);
 
     const handleAdd = async (e) => {
         e.preventDefault();
-        const res = await fetch('http://localhost:8000/maintenance', {
-            method: 'POST',
+        const isEditing = editingMaintenanceId !== null;
+        const url = isEditing ? `http://localhost:8000/maintenance/${editingMaintenanceId}/reschedule` : 'http://localhost:8000/maintenance';
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const payload = isEditing ? {
+            date: formData.date,
+            time: formData.time,
+            deadline_date: formData.deadline_date,
+            deadline_time: formData.deadline_time
+        } : formData;
+
+        const res = await fetch(url, {
+            method: method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(formData)
+            body: JSON.stringify(payload)
         });
         if (res.ok) {
             fetchTasks();
             setShowForm(false);
-            setFormData({ description: '', date: '', time: '', assigned_to: '' });
+            setEditingMaintenanceId(null);
+            setFormData({ description: '', date: '', time: '', assigned_to: '', deadline_date: '', deadline_time: '' });
         }
     };
 
-    const handleStatusUpdate = async (id, status) => {
-        await fetch(`http://localhost:8000/maintenance/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ status })
-        });
-        fetchTasks();
+    const handleDelete = async (id) => {
+        if (window.confirm("Are you sure you want to delete this task?")) {
+            const res = await fetch(`http://localhost:8000/maintenance/${id}`, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                fetchTasks();
+            }
+        }
     };
 
     return (
@@ -51,13 +75,35 @@ export const Maintenance = () => {
             {showForm && (
                 <div className="card" style={{ marginBottom: '1.5rem' }}>
                     <form onSubmit={handleAdd} style={{ display: 'grid', gap: '1rem' }}>
-                        <input placeholder="Task Description" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
+                        <input placeholder="Task Description" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} required disabled={editingMaintenanceId !== null} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', backgroundColor: editingMaintenanceId ? '#f5f5f5' : 'white' }} />
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                            <input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
-                            <input type="time" value={formData.time} onChange={e => setFormData({ ...formData, time: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
+                            <div>
+                                <label style={{ fontSize: '0.8rem', color: '#666', marginBottom: '0.3rem', display: 'block' }}>Date</label>
+                                <input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} required style={{ width: '100%', padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', boxSizing: 'border-box' }} />
+                            </div>
+                            <div>
+                                <label style={{ fontSize: '0.8rem', color: '#666', marginBottom: '0.3rem', display: 'block' }}>Time</label>
+                                <input type="time" value={formData.time} onChange={e => setFormData({ ...formData, time: e.target.value })} required style={{ width: '100%', padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', boxSizing: 'border-box' }} />
+                            </div>
                         </div>
-                        <input placeholder="Assigned To (Team/Person)" value={formData.assigned_to} onChange={e => setFormData({ ...formData, assigned_to: e.target.value })} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
-                        <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer' }}>Save Schedule</button>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                            <div>
+                                <label style={{ fontSize: '0.8rem', color: '#666', marginBottom: '0.3rem', display: 'block' }}>Deadline Date</label>
+                                <input type="date" value={formData.deadline_date} onChange={e => setFormData({ ...formData, deadline_date: e.target.value })} style={{ width: '100%', padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', boxSizing: 'border-box' }} />
+                            </div>
+                            <div>
+                                <label style={{ fontSize: '0.8rem', color: '#666', marginBottom: '0.3rem', display: 'block' }}>Deadline Time</label>
+                                <input type="time" value={formData.deadline_time} onChange={e => setFormData({ ...formData, deadline_time: e.target.value })} style={{ width: '100%', padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', boxSizing: 'border-box' }} />
+                            </div>
+                        </div>
+                        <select value={formData.assigned_to} onChange={e => setFormData({ ...formData, assigned_to: e.target.value })} required disabled={editingMaintenanceId !== null} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', backgroundColor: editingMaintenanceId ? '#f5f5f5' : 'var(--card-bg)', color: 'var(--text-color)' }}>
+                            <option value="">Assign To Worker</option>
+                            {workers.map(w => <option key={w.username} value={w.username}>{w.name}</option>)}
+                        </select>
+                        <div style={{ display: 'flex', gap: '1rem' }}>
+                            <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>{editingMaintenanceId ? 'Update Schedule' : 'Save Schedule'}</button>
+                            <button type="button" onClick={() => { setShowForm(false); setEditingMaintenanceId(null); setFormData({ description: '', date: '', time: '', assigned_to: '', deadline_date: '', deadline_time: '' }); }} style={{ background: '#ccc', color: '#333', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>Cancel</button>
+                        </div>
                     </form>
                 </div>
             )}
@@ -67,15 +113,27 @@ export const Maintenance = () => {
                     <div key={task.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderLeft: task.status === 'Completed' ? '4px solid green' : '4px solid orange' }}>
                         <div>
                             <h4>{task.description}</h4>
-                            <p style={{ color: '#666', fontSize: '0.9rem' }}>📅 {task.date} at {task.time} | 👷 {task.assigned_to || 'Unassigned'}</p>
+                            <p style={{ color: '#666', fontSize: '0.9rem', marginBottom: '0.2rem' }}>📅 {task.date} at {task.time} | 👷 {task.assigned_to || 'Unassigned'}</p>
+                            {(task.deadline_date || task.deadline_time) && (
+                                <p style={{ color: '#d9534f', fontSize: '0.85rem', fontWeight: 500 }}>
+                                    ⏰ Deadline: {task.deadline_date} {task.deadline_time}
+                                </p>
+                            )}
                         </div>
                         <div style={{ textAlign: 'right' }}>
                             <span style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 'bold', color: task.status === 'Completed' ? 'green' : 'orange' }}>{task.status}</span>
                             {task.status !== 'Completed' && (
-                                <button onClick={() => handleStatusUpdate(task.id, 'Completed')} style={{ background: '#e6f4ea', color: 'green', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>
-                                    Mark Done
+                                <button onClick={() => {
+                                    setFormData(task);
+                                    setEditingMaintenanceId(task.id);
+                                    setShowForm(true);
+                                }} style={{ background: '#fff3cd', color: '#856404', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', marginRight: '0.5rem' }}>
+                                    Reschedule
                                 </button>
                             )}
+                            <button onClick={() => handleDelete(task.id)} style={{ background: '#fce8e6', color: '#c5221f', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer' }}>
+                                Delete
+                            </button>
                         </div>
                     </div>
                 ))}
@@ -87,7 +145,19 @@ export const Maintenance = () => {
 export const Transport = () => {
     const [routes, setRoutes] = useState([]);
     const [showForm, setShowForm] = useState(false);
-    const [formData, setFormData] = useState({ route_name: '', bus_no: '', driver_name: '', driver_id: '', timings: '', stops: '' });
+    const [editingTransportId, setEditingTransportId] = useState(null);
+    const [formData, setFormData] = useState({ route_name: '', bus_no: '', driver_name: '', driver_id: '', timings: '', stops: '', photo: '' });
+
+    const handlePhotoUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setFormData({ ...formData, photo: reader.result });
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     const fetchRoutes = async () => {
         const res = await fetch('http://localhost:8000/transport');
@@ -98,15 +168,42 @@ export const Transport = () => {
 
     const handleAdd = async (e) => {
         e.preventDefault();
-        const res = await fetch('http://localhost:8000/transport', {
-            method: 'POST',
+        const isEditing = editingTransportId !== null;
+
+        const isDuplicate = routes.some(r => 
+            (r.driver_id === formData.driver_id || r.bus_no === formData.bus_no) && 
+            r.id !== editingTransportId
+        );
+        if (isDuplicate) {
+            alert('Warning: Duplicate entry! A route with this driver ID or bus number already exists.');
+            return;
+        }
+
+        const url = isEditing ? `http://localhost:8000/transport/${editingTransportId}` : 'http://localhost:8000/transport';
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method: method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(formData)
         });
         if (res.ok) {
             fetchRoutes();
             setShowForm(false);
-            setFormData({ route_name: '', bus_no: '', driver_name: '', driver_id: '', timings: '', stops: '' });
+            setEditingTransportId(null);
+            setFormData({ route_name: '', bus_no: '', driver_name: '', driver_id: '', timings: '', stops: '', photo: '' });
+        } else {
+            const err = await res.text();
+            alert("Failed to save route. Server response: " + err);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (window.confirm("Are you sure you want to delete this route?")) {
+            await fetch(`http://localhost:8000/transport/${id}`, {
+                method: 'DELETE'
+            });
+            fetchRoutes();
         }
     };
 
@@ -125,17 +222,33 @@ export const Transport = () => {
                         <input placeholder="Route Name (e.g. Route A-101)" value={formData.route_name} onChange={e => setFormData({ ...formData, route_name: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
                         <input placeholder="Bus Number" value={formData.bus_no} onChange={e => setFormData({ ...formData, bus_no: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
                         <input placeholder="Driver Name" value={formData.driver_name} onChange={e => setFormData({ ...formData, driver_name: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
-                        <input placeholder="Driver ID" value={formData.driver_id} onChange={e => setFormData({ ...formData, driver_id: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
-                        <input placeholder="Timings (e.g. 6AM, 9AM)" value={formData.timings} onChange={e => setFormData({ ...formData, timings: e.target.value })} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', gridColumn: 'span 2' }} />
+                        <input
+                            placeholder="Driver ID (e.g. 11DB001)"
+                            value={formData.driver_id}
+                            onChange={e => setFormData({ ...formData, driver_id: e.target.value })}
+                            required
+                            pattern="^\d{2}[A-Za-z]{2}\d{3}$"
+                            title="Format must be: 2 numbers, 2 letters, 3 numbers (e.g. 11DB001)"
+                            style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }}
+                        />
+                        <input placeholder="Timings (e.g. 6AM, 9AM)" value={formData.timings} onChange={e => setFormData({ ...formData, timings: e.target.value })} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                            <label style={{ fontSize: '0.8rem', color: '#666', marginBottom: '0.3rem' }}>Upload Photo</label>
+                            <input type="file" accept="image/*" onChange={handlePhotoUpload} style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ddd' }} />
+                        </div>
                         <textarea placeholder="Stops (comma separated)" value={formData.stops} onChange={e => setFormData({ ...formData, stops: e.target.value })} style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', gridColumn: 'span 2' }} rows="2" />
-                        <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', gridColumn: 'span 2' }}>Save Route</button>
+                        <div style={{ gridColumn: 'span 2', display: 'flex', gap: '1rem' }}>
+                            <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>{editingTransportId ? 'Update Route' : 'Save Route'}</button>
+                            <button type="button" onClick={() => { setShowForm(false); setEditingTransportId(null); setFormData({ route_name: '', bus_no: '', driver_name: '', driver_id: '', timings: '', stops: '', photo: '' }); }} style={{ background: '#ccc', color: '#333', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>Cancel</button>
+                        </div>
                     </form>
                 </div>
             )}
 
             <div style={{ display: 'grid', gap: '1rem', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
                 {routes.map(route => (
-                    <div key={route.id} className="card">
+                    <div key={route.id} className="card" style={{ position: 'relative' }}>
+                        {route.photo && <img src={route.photo} alt="Transport" style={{ position: 'absolute', top: '1rem', right: '1rem', width: '80px', height: '80px', objectFit: 'cover', borderRadius: '8px', border: '2px solid #eee' }} />}
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                             <Bus size={20} color="var(--primary)" />
                             <h4 style={{ margin: 0 }}>{route.route_name}</h4>
@@ -145,6 +258,10 @@ export const Transport = () => {
                             <p><strong>Bus No:</strong> {route.bus_no}</p>
                             <p><strong>Timings:</strong> {route.timings}</p>
                             <p><strong>Stops:</strong> {route.stops}</p>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem', borderTop: '1px solid #eee', paddingTop: '1rem' }}>
+                            <button onClick={() => { setFormData(route); setEditingTransportId(route.id); setShowForm(true); }} style={{ background: '#e6f4ea', color: 'green', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Edit2 size={14} /> Edit</button>
+                            <button onClick={() => handleDelete(route.id)} style={{ background: '#fce8e6', color: '#c5221f', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Trash2 size={14} /> Delete</button>
                         </div>
                     </div>
                 ))}
@@ -156,7 +273,8 @@ export const Transport = () => {
 export const Security = () => {
     const [visitors, setVisitors] = useState([]);
     const [showForm, setShowForm] = useState(false);
-    const [formData, setFormData] = useState({ name: '', address: '', time_in: '', date: new Date().toISOString().split('T')[0] });
+    const [editingVisitorId, setEditingVisitorId] = useState(null);
+    const [formData, setFormData] = useState({ name: '', address: '', time_in: '', date: new Date().toISOString().split('T')[0], to_visit: '' });
 
     const fetchVisitors = async () => {
         const res = await fetch('http://localhost:8000/visitors');
@@ -167,15 +285,31 @@ export const Security = () => {
 
     const handleAdd = async (e) => {
         e.preventDefault();
-        const res = await fetch('http://localhost:8000/visitors', {
-            method: 'POST',
+        const isEditing = editingVisitorId !== null;
+        const url = isEditing ? `http://localhost:8000/visitors/${editingVisitorId}` : 'http://localhost:8000/visitors';
+        const method = isEditing ? 'PUT' : 'POST';
+
+        const payload = {
+            name: formData.name,
+            address: formData.address,
+            time_in: formData.time_in,
+            date: formData.date,
+            to_visit: formData.to_visit
+        };
+
+        const res = await fetch(url, {
+            method: method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(formData)
+            body: JSON.stringify(payload)
         });
         if (res.ok) {
             fetchVisitors();
             setShowForm(false);
-            setFormData({ name: '', address: '', time_in: '', date: new Date().toISOString().split('T')[0] });
+            setEditingVisitorId(null);
+            setFormData({ name: '', address: '', time_in: '', date: new Date().toISOString().split('T')[0], to_visit: '' });
+        } else {
+            const err = await res.text();
+            alert("Failed to save visitor. Server response: " + err);
         }
     };
 
@@ -185,6 +319,15 @@ export const Security = () => {
             method: 'PUT'
         });
         fetchVisitors();
+    };
+
+    const handleDelete = async (id) => {
+        if (window.confirm("Are you sure you want to delete this visitor record?")) {
+            await fetch(`http://localhost:8000/visitors/${id}`, {
+                method: 'DELETE'
+            });
+            fetchVisitors();
+        }
     };
 
     return (
@@ -201,9 +344,15 @@ export const Security = () => {
                     <form onSubmit={handleAdd} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                         <input placeholder="Visitor Name" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
                         <input placeholder="Address" value={formData.address} onChange={e => setFormData({ ...formData, address: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
+                        <input placeholder="To Visit (Whom)" value={formData.to_visit} onChange={e => setFormData({ ...formData, to_visit: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd', gridColumn: 'span 2' }} />
                         <input type="time" placeholder="Time In" value={formData.time_in} onChange={e => setFormData({ ...formData, time_in: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
                         <input type="date" value={formData.date} onChange={e => setFormData({ ...formData, date: e.target.value })} required style={{ padding: '0.8rem', borderRadius: '4px', border: '1px solid #ddd' }} />
-                        <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', gridColumn: 'span 2' }}>Register Entry</button>
+                        <div style={{ gridColumn: 'span 2', display: 'flex', gap: '1rem' }}>
+                            <button type="submit" style={{ background: 'var(--secondary)', color: 'white', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>{editingVisitorId ? 'Update Entry' : 'Register Entry'}</button>
+                            {editingVisitorId && (
+                                <button type="button" onClick={() => { setShowForm(false); setEditingVisitorId(null); setFormData({ name: '', address: '', time_in: '', date: new Date().toISOString().split('T')[0], to_visit: '' }); }} style={{ background: '#ccc', color: '#333', padding: '0.8rem', borderRadius: '4px', border: 'none', cursor: 'pointer', flex: 1 }}>Cancel</button>
+                            )}
+                        </div>
                     </form>
                 </div>
             )}
@@ -214,6 +363,7 @@ export const Security = () => {
                         <tr>
                             <th style={{ padding: '1rem' }}>Name</th>
                             <th style={{ padding: '1rem' }}>Address</th>
+                            <th style={{ padding: '1rem' }}>To Visit</th>
                             <th style={{ padding: '1rem' }}>Date</th>
                             <th style={{ padding: '1rem' }}>Time In</th>
                             <th style={{ padding: '1rem' }}>Time Out</th>
@@ -225,13 +375,16 @@ export const Security = () => {
                             <tr key={v.id} style={{ borderBottom: '1px solid #eee' }}>
                                 <td style={{ padding: '1rem', fontWeight: 500 }}>{v.name}</td>
                                 <td style={{ padding: '1rem' }}>{v.address}</td>
+                                <td style={{ padding: '1rem' }}>{v.to_visit}</td>
                                 <td style={{ padding: '1rem' }}>{v.date}</td>
                                 <td style={{ padding: '1rem' }}>{v.time_in}</td>
                                 <td style={{ padding: '1rem' }}>{v.time_out || '-'}</td>
-                                <td style={{ padding: '1rem' }}>
+                                <td style={{ padding: '1rem', display: 'flex', gap: '0.5rem' }}>
+                                    <button onClick={() => { setFormData(v); setEditingVisitorId(v.id); setShowForm(true); }} style={{ background: '#e6f4ea', color: 'green', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>Edit</button>
                                     {!v.time_out && (
                                         <button onClick={() => handleCheckout(v.id)} style={{ background: '#fce8e6', color: '#c5221f', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>Check Out</button>
                                     )}
+                                    <button onClick={() => handleDelete(v.id)} style={{ background: '#d9534f', color: 'white', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' }}>Delete</button>
                                 </td>
                             </tr>
                         ))}

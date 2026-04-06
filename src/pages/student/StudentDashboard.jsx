@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import MainLayout from '../../components/MainLayout';
 import { useData } from '../../context/DataContext';
-import { Upload, CheckCircle, Clock } from 'lucide-react';
+import { Upload, CheckCircle, Clock, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../../context/AuthContext';
 
 const StudentDashboard = () => {
     const { complaints, addComplaint } = useData();
+    const { user } = useAuth();
     const [activeTab, setActiveTab] = useState('new'); // 'new' or 'history'
     const [formData, setFormData] = useState({
         type: 'Electrical',
@@ -15,8 +17,7 @@ const StudentDashboard = () => {
     });
     const [submitted, setSubmitted] = useState(false);
 
-    // Filter complaints for this student (mocking "Student" as the logged in user)
-    const myComplaints = complaints.filter(c => c.student === 'Student User' || c.student === 'John Doe');
+    const myComplaints = complaints.filter(c => c.student === user?.name);
 
     const handleImageUpload = (e) => {
         const file = e.target.files[0];
@@ -33,7 +34,7 @@ const StudentDashboard = () => {
             type: formData.type,
             desc: formData.desc,
             location: formData.location,
-            student: 'Student User', // Hardcoded for this mock
+            student: user?.name || 'Unknown Student', // Use authenticated user
             image: formData.image
         });
 
@@ -51,6 +52,18 @@ const StudentDashboard = () => {
 
     return (
         <MainLayout title="Student Dashboard">
+            <div className="card" style={{ marginBottom: '2rem', display: 'flex', alignItems: 'center', gap: '1.5rem', background: 'var(--primary)', color: 'white', border: 'none' }}>
+                <div style={{ padding: '1rem', background: 'rgba(255,255,255,0.2)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <User size={48} color="white" />
+                </div>
+                <div>
+                    <h2 style={{ margin: 0, color: 'white' }}>{user?.name || 'Student Name'}</h2>
+                    <p style={{ margin: '0.2rem 0 0', opacity: 0.9, color: 'white' }}>
+                        Class: {user?.grade || 'N/A'} | Section: {user?.section || 'N/A'}
+                    </p>
+                </div>
+            </div>
+
             <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem' }}>
                 <button
                     onClick={() => setActiveTab('new')}

@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import MainLayout from '../../components/MainLayout';
 import { useData } from '../../context/DataContext';
-import { CheckCircle, Clock } from 'lucide-react';
+import { CheckCircle, Clock, Trash2 } from 'lucide-react';
 
 const Complaints = () => {
-    const { complaints, updateComplaintStatus } = useData();
+    const { complaints, updateComplaintStatus, deleteComplaint } = useData();
     const [filter, setFilter] = useState('All');
 
     const filteredComplaints = filter === 'All'
@@ -65,18 +65,47 @@ const Complaints = () => {
 
                             {complaint.status === 'Pending' && (
                                 <button
-                                    onClick={() => updateComplaintStatus(complaint.id, 'Completed')}
+                                    onClick={() => {
+                                        if (window.confirm("Are you sure you want to cancel and delete this complaint?")) {
+                                            deleteComplaint(complaint.id);
+                                        }
+                                    }}
                                     style={{
-                                        background: 'var(--secondary)',
+                                        background: '#d9534f',
                                         color: 'white',
                                         padding: '0.4rem 0.8rem',
                                         fontSize: '0.85rem',
-                                        borderRadius: '4px'
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        cursor: 'pointer'
                                     }}
                                 >
-                                    Mark solved
+                                    Cancel
                                 </button>
                             )}
+                            <button
+                                onClick={() => {
+                                    if (window.confirm("Are you sure you want to delete this complaint?")) {
+                                        deleteComplaint(complaint.id);
+                                    }
+                                }}
+                                style={{
+                                    background: '#fce8e6',
+                                    color: '#c5221f',
+                                    padding: '0.4rem 0.8rem',
+                                    fontSize: '0.85rem',
+                                    borderRadius: '4px',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.3rem',
+                                    marginLeft: complaint.status !== 'Pending' ? 'auto' : '0.5rem'
+                                }}
+                                title="Delete Complaint"
+                            >
+                                <Trash2 size={14} /> Delete
+                            </button>
                         </div>
                     </div>
                 ))}
